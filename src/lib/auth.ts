@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHmac, scryptSync, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { io } from "next/cache";
 
 const COOKIE = "gap_session";
 const MAX_AGE = 60 * 60 * 24 * 7;
@@ -35,6 +36,8 @@ export async function createSessionCookie(user: SessionUser) {
   (await cookies()).set(COOKIE, encode(user), { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: MAX_AGE });
 }
 export async function getSession(): Promise<SessionUser | null> {
+  // Session expiration must be evaluated against request time, not build time.
+  await io();
   return decode((await cookies()).get(COOKIE)?.value);
 }
 export async function clearSessionCookie() {
