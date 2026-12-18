@@ -8,8 +8,17 @@ datasource db {
 }
 
 enum Role {
+  USER
+  ARTIST
   ADMIN
   EDITOR
+}
+
+enum BidStatus {
+  ACTIVE
+  OUTBID
+  WINNING
+  CANCELLED
 }
 
 enum ArtworkStatus {
@@ -38,6 +47,9 @@ model User {
   role         Role     @default(EDITOR)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  artworks     Artwork[]
+  bids         Bid[]
+  activityLogs ActivityLog[]
 }
 
 model Artwork {
@@ -55,10 +67,14 @@ model Artwork {
   mediaUrl       String
   mediaPublicId  String?
   mediaProvider  MediaProvider       @default(LOCAL)
+  artistId       String?
+  viewCount      Int                 @default(0)
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
   exhibitions    ExhibitionArtwork[]
   inquiries      Inquiry[]
+  artist         User?               @relation(fields: [artistId], references: [id], onDelete: SetNull)
+  bids           Bid[]
 
   @@index([featured, status])
   @@index([category])
@@ -80,6 +96,7 @@ model Exhibition {
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
   artworks       ExhibitionArtwork[]
+  bids           Bid[]
 
   @@index([isCurrent])
 }
@@ -124,4 +141,38 @@ model Inquiry {
   artwork     Artwork?     @relation(fields: [artworkId], references: [id], onDelete: SetNull)
 
   @@index([status])
+}
+
+model Bid {
+  id           String     @id @default(cuid())
+  amount       Decimal    @db.Decimal(10, 2)
+  status       BidStatus  @default(ACTIVE)
+  artworkId    String
+  exhibitionId String
+  bidderId     String
+  createdAt    DateTime   @default(now())
+  artwork      Artwork    @relation(fields: [artworkId], references: [id], onDelete: Cascade)
+  exhibition   Exhibition @relation(fields: [exhibitionId], references: [id], onDelete: Cascade)
+  bidder       User       @relation(fields: [bidderId], references: [id], onDelete: Cascade)
+
+  @@index([exhibitionId, artworkId, amount(sort: Desc)])
+  @@index([bidderId])
+}
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actorEmail String
+  actorRole  String
+  action     String
+  entityType String
+  entityId   String?
+  summary    String
+  metadata   Json?
+  createdAt  DateTime @default(now())
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt(sort: Desc)])
+  @@index([actorId])
+  @@index([action])
 }

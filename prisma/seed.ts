@@ -64,12 +64,18 @@ async function main() {
     `golden-art-painting:${adminEmail}`,
     64,
   ).toString("hex");
+  const artistEmail = process.env.ARTIST_EMAIL ?? "artist@goldenartpainting.local";
+  const buyerEmail = process.env.BUYER_EMAIL ?? "buyer@goldenartpainting.local";
+  const seedPassword = process.env.DEMO_SEED_PASSWORD ?? "development-only-change-this-password";
+  const demoHash = (email: string) => scryptSync(seedPassword, `golden-art-painting:${email}`, 64).toString("hex");
 
   await prisma.user.upsert({
     where: { email: adminEmail },
     update: { name: "Golden Art Admin", role: "ADMIN", passwordHash },
     create: { email: adminEmail, name: "Golden Art Admin", role: "ADMIN", passwordHash },
   });
+  const artist = await prisma.user.upsert({ where: { email: artistEmail }, update: { name: "Golden Art Artist", role: "ARTIST", passwordHash: demoHash(artistEmail) }, create: { email: artistEmail, name: "Golden Art Artist", role: "ARTIST", passwordHash: demoHash(artistEmail) } });
+  await prisma.user.upsert({ where: { email: buyerEmail }, update: { name: "Sample Collector", role: "USER", passwordHash: demoHash(buyerEmail) }, create: { email: buyerEmail, name: "Sample Collector", role: "USER", passwordHash: demoHash(buyerEmail) } });
 
   for (const [sortOrder, service] of services.entries()) {
     await prisma.service.upsert({
@@ -83,8 +89,8 @@ async function main() {
   for (const artwork of artworks) {
     await prisma.artwork.upsert({
       where: { slug: artwork.slug },
-      update: { ...artwork, status: "PUBLISHED", mediaUrl: `/seed/${artwork.slug}.jpg` },
-      create: { ...artwork, status: "PUBLISHED", mediaUrl: `/seed/${artwork.slug}.jpg` },
+      update: { ...artwork, status: "PUBLISHED", mediaUrl: `/seed/${artwork.slug}.jpg`, artistId: artist.id },
+      create: { ...artwork, status: "PUBLISHED", mediaUrl: `/seed/${artwork.slug}.jpg`, artistId: artist.id },
     });
   }
 
@@ -118,6 +124,18 @@ async function main() {
       update: { sortOrder },
       create: { exhibitionId: exhibition.id, artworkId: record.id, sortOrder },
     });
+  }
+  const buyer = await prisma.user.findUniqueOrThrow({ where: { email: buyerEmail } });
+  const firstArtwork = await prisma.artwork.findUniqueOrThrow({ where: { slug: "morning-gold" } });
+  const existingBids = await prisma.bid.count({ where: { exhibitionId: exhibition.id, artworkId: firstArtwork.id } });
+  if (!existingBids) {
+    await prisma.bid.createMany({ data: [
+      { amount: 250, status: "OUTBID", artworkId: firstArtwork.id, exhibitionId: exhibition.id, bidderId: buyer.id },
+      { amount: 300, status: "WINNING", artworkId: firstArtwork.id, exhibitionId: exhibition.id, bidderId: buyer.id },
+    ] });
+  }
+  if (!(await prisma.activityLog.count({ where: { action: "SEED_INITIALIZED" } }))) {
+    await prisma.activityLog.create({ data: { actorId: artist.id, actorEmail: artist.email, actorRole: "ARTIST", action: "SEED_INITIALIZED", entityType: "Exhibition", entityId: exhibition.id, summary: "Sample exhibition and bidding data initialized" } });
   }
 }
 

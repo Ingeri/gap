@@ -1,0 +1,1 @@
+import {prisma} from "@/lib/prisma";export async function POST(_req:Request,{params}:{params:Promise<{id:string}>}){try{await prisma.artwork.update({where:{id:(await params).id},data:{viewCount:{increment:1}}});return Response.json({viewed:true})}catch{return Response.json({error:"Artwork not found"},{status:404})}}
