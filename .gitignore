@@ -34,11 +34,12 @@ yarn-error.log*
 .env*
 !.env.example
 !.env.examples
-.env
 
-# local media uploads
+# local media uploads & seed images
 /public/uploads/*
 !/public/uploads/.gitkeep
+/public/seed/*
+!/public/seed/.gitkeep
 
 # vercel
 .vercel
@@ -47,8 +48,5 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-mkdir -p public/uploads public/seed
-touch public/uploads/.gitkeep
-
-
+# generated prisma client
 /src/generated/prisma
