@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+mkdir -p public/uploads public/seed
+touch public/uploads/.gitkeep
+
+
+/src/generated/prisma
