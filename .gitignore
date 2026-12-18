@@ -32,6 +32,13 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+!.env.examples
+.env
+
+# local media uploads
+/public/uploads/*
+!/public/uploads/.gitkeep
 
 # vercel
 .vercel
