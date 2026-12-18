@@ -1,11 +1,10 @@
+import { getSession } from "@/lib/auth";
+
 export class UnauthorizedError extends Error {
-  constructor() {
-    super("Authentication is required.");
-    this.name = "UnauthorizedError";
-  }
+  constructor() { super("Authentication is required."); this.name = "UnauthorizedError"; }
 }
 
-export async function requireAdmin(_request?: Request): Promise<void> {
-  // TODO(phase-6): verify the authenticated session has the ADMIN role.
-  if (process.env.NODE_ENV !== "development") throw new UnauthorizedError();
+export async function requireAdmin(_request?: Request, allowedRoles: Array<"ADMIN" | "EDITOR"> = ["ADMIN"]): Promise<void> {
+  const session = await getSession();
+  if (!session || !allowedRoles.includes(session.role)) throw new UnauthorizedError();
 }
