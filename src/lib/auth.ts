@@ -6,7 +6,7 @@ import { io } from "next/cache";
 
 const COOKIE = "gap_session";
 const MAX_AGE = 60 * 60 * 24 * 7;
-export type SessionUser = { id: string; email: string; name: string; role: "USER" | "ARTIST" | "ADMIN" | "EDITOR" };
+export type SessionUser = { id: string; email: string; name: string; role: "USER" | "ARTIST" | "ADMIN"; isActive: boolean };
 
 function secret() {
   const value = process.env.AUTH_SECRET;
@@ -27,8 +27,8 @@ function decode(token: string | undefined): SessionUser | null {
   if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null;
   try {
     const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-    if (data.exp < Date.now() / 1000 || !["USER", "ARTIST", "ADMIN", "EDITOR"].includes(data.role)) return null;
-    return { id: data.id, email: data.email, name: data.name, role: data.role };
+    if (data.exp < Date.now() / 1000 || !["USER", "ARTIST", "ADMIN"].includes(data.role)) return null;
+    return { id: data.id, email: data.email, name: data.name, role: data.role, isActive: data.isActive !== false };
   } catch { return null; }
 }
 

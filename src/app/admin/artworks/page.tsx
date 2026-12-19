@@ -1,0 +1,2 @@
+import { prisma } from "@/lib/prisma";
+export default async function AdminArtworksPage(){const artworks=await prisma.artwork.findMany({include:{artist:true},orderBy:{createdAt:"desc"}});return <section><h1 className="font-display text-4xl">Artworks</h1><div className="mt-8 grid gap-3">{artworks.map(a=> <article key={a.id} className="bg-white p-4"><b>{a.title}</b> — {a.status} — {a.artist?.name??"Unassigned"}</article>)}</div></section>}

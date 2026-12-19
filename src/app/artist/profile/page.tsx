@@ -1,0 +1,1 @@
+export default function ArtistProfilePage(){return <section><h1 className="font-display text-4xl">Artist profile</h1><p className="mt-5 text-gallery-ink">Update your public name, bio, and avatar through account profile settings.</p></section>}

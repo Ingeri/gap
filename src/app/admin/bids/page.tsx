@@ -1,0 +1,2 @@
+import { prisma } from "@/lib/prisma";
+export default async function AdminBidsPage(){const bids=await prisma.bid.findMany({include:{artwork:true,bidder:true,exhibition:true},orderBy:{createdAt:"desc"}});return <section><h1 className="font-display text-4xl">Bids</h1><div className="mt-8 space-y-3">{bids.map(b=> <article key={b.id} className="bg-white p-4"><b>{b.artwork.title}</b> — {b.amount.toString()} — {b.status} — {b.bidder.email}</article>)}</div></section>}

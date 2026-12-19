@@ -1,0 +1,2 @@
+import { prisma } from "@/lib/prisma";
+export default async function AdminExhibitionsPage(){const exhibitions=await prisma.exhibition.findMany({orderBy:{startDate:"desc"}});return <section><h1 className="font-display text-4xl">Exhibitions</h1><div className="mt-8 space-y-3">{exhibitions.map(e=> <article key={e.id} className="bg-white p-4"><b>{e.title}</b> — {e.isCurrent?"Current":"Archived"}</article>)}</div></section>}

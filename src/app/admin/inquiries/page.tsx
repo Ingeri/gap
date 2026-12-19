@@ -1,0 +1,2 @@
+import { prisma } from "@/lib/prisma";
+export default async function AdminInquiriesPage(){const inquiries=await prisma.inquiry.findMany({orderBy:{createdAt:"desc"}});return <section><h1 className="font-display text-4xl">Inquiries</h1><div className="mt-8 space-y-3">{inquiries.map(i=> <article key={i.id} className="bg-white p-4"><b>{i.name}</b> — {i.status}<p className="mt-2">{i.message}</p></article>)}</div></section>}

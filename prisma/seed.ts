@@ -56,7 +56,7 @@ const artworks = [
 ];
 
 async function main() {
-  const adminEmail = process.env.ADMIN_EMAIL ?? "admin@goldenartpainting.local";
+  const adminEmail = process.env.ADMIN_EMAIL ?? "admin@goldenartpainting.com";
   // In production, set ADMIN_PASSWORD_HASH to a hash created by the deployment's auth tooling.
   // The local fallback is scrypt-hashed and is only a development placeholder.
   const passwordHash = process.env.ADMIN_PASSWORD_HASH ?? scryptSync(
@@ -64,8 +64,8 @@ async function main() {
     `golden-art-painting:${adminEmail}`,
     64,
   ).toString("hex");
-  const artistEmail = process.env.ARTIST_EMAIL ?? "artist@goldenartpainting.local";
-  const buyerEmail = process.env.BUYER_EMAIL ?? "buyer@goldenartpainting.local";
+  const artistEmail = process.env.ARTIST_EMAIL ?? "artist@goldenartpainting.com";
+  const buyerEmail = process.env.BUYER_EMAIL ?? "buyer@goldenartpainting.com";
   const seedPassword = process.env.DEMO_SEED_PASSWORD ?? "development-only-change-this-password";
   const demoHash = (email: string) => scryptSync(seedPassword, `golden-art-painting:${email}`, 64).toString("hex");
 
@@ -89,8 +89,8 @@ async function main() {
   for (const artwork of artworks) {
     await prisma.artwork.upsert({
       where: { slug: artwork.slug },
-      update: { ...artwork, status: "PUBLISHED", mediaUrl: `/seed/${artwork.slug}.jpg`, artistId: artist.id },
-      create: { ...artwork, status: "PUBLISHED", mediaUrl: `/seed/${artwork.slug}.jpg`, artistId: artist.id },
+      update: { ...artwork, status: "PUBLISHED", mediaUrl: `/seed/${artwork.slug}.jpg`, artistId: artist.id, startingBid: artwork.featured ? 200 : null, isAuctionEnabled: artwork.featured },
+      create: { ...artwork, status: "PUBLISHED", mediaUrl: `/seed/${artwork.slug}.jpg`, artistId: artist.id, startingBid: artwork.featured ? 200 : null, isAuctionEnabled: artwork.featured },
     });
   }
 
@@ -133,6 +133,14 @@ async function main() {
       { amount: 250, status: "OUTBID", artworkId: firstArtwork.id, exhibitionId: exhibition.id, bidderId: buyer.id },
       { amount: 300, status: "WINNING", artworkId: firstArtwork.id, exhibitionId: exhibition.id, bidderId: buyer.id },
     ] });
+  }
+  await prisma.savedArtwork.upsert({
+    where: { userId_artworkId: { userId: buyer.id, artworkId: firstArtwork.id } },
+    update: {},
+    create: { userId: buyer.id, artworkId: firstArtwork.id },
+  });
+  if (!(await prisma.notification.count({ where: { userId: buyer.id } }))) {
+    await prisma.notification.create({ data: { userId: buyer.id, type: "SYSTEM", title: "Welcome", message: "Welcome to Golden Art Painting.", link: "/account" } });
   }
   if (!(await prisma.activityLog.count({ where: { action: "SEED_INITIALIZED" } }))) {
     await prisma.activityLog.create({ data: { actorId: artist.id, actorEmail: artist.email, actorRole: "ARTIST", action: "SEED_INITIALIZED", entityType: "Exhibition", entityId: exhibition.id, summary: "Sample exhibition and bidding data initialized" } });

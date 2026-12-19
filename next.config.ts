@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  redirects: async () => [
+    { source: "/dashboard", destination: "/admin", permanent: false },
+    { source: "/dashboard/:path*", destination: "/admin/:path*", permanent: false },
+  ],
   images: {
     remotePatterns: [{ protocol: "https", hostname: "res.cloudinary.com" }],
   },
