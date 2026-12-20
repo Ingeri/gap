@@ -3,6 +3,8 @@ import { Cormorant_Garamond, Inter } from "next/font/google";
 import Footer from "@/components/layout/Footer";
 import Navbar from "@/components/layout/Navbar";
 import MotionProvider from "@/components/providers/MotionProvider";
+import { AuthModalProvider } from "@/components/auth/AuthModalContext";
+import AuthModal from "@/components/auth/AuthModal";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
@@ -27,11 +29,14 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" className={`${cormorant.variable} ${inter.variable}`}>
       <body className="flex min-h-screen flex-col antialiased">
-        <MotionProvider>
-          <Navbar />
-          <main className="flex flex-1 flex-col">{children}</main>
-          <Footer />
-        </MotionProvider>
+        <AuthModalProvider>
+          <MotionProvider>
+            <Navbar />
+            <main className="flex flex-1 flex-col">{children}</main>
+            <Footer />
+            <AuthModal />
+          </MotionProvider>
+        </AuthModalProvider>
       </body>
     </html>
   );

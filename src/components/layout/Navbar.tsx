@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { Menu, X } from "lucide-react";
-import { useState } from "react";
+import { ChevronDown, Menu, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useAuthModal } from "@/components/auth/AuthModalContext";
 
 const links = [
   { href: "/", label: "Home" },
@@ -14,8 +16,53 @@ const links = [
   { href: "/contact", label: "Contact" },
 ];
 
+type SessionUser = { name?: string; email?: string; role?: "ADMIN" | "ARTIST" | "USER" };
+
+function dashboardFor(role?: SessionUser["role"]) {
+  if (role === "ADMIN") return "/admin";
+  if (role === "ARTIST") return "/artist";
+  return "/account";
+}
+
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [user, setUser] = useState<SessionUser | null>(null);
+  const { openLogin, openRegister } = useAuthModal();
+  const router = useRouter();
+
+  async function loadUser() {
+    try {
+      const response = await fetch("/api/auth/me", { cache: "no-store" });
+      if (!response.ok) {
+        setUser(null);
+        return;
+      }
+      const data = await response.json();
+      setUser(data.user ?? null);
+    } catch {
+      setUser(null);
+    }
+  }
+
+  useEffect(() => {
+    loadUser();
+    const refresh = () => loadUser();
+    window.addEventListener("auth-change", refresh);
+    return () => window.removeEventListener("auth-change", refresh);
+  }, []);
+
+  async function signOut() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    setUser(null);
+    setUserMenuOpen(false);
+    setMenuOpen(false);
+    router.refresh();
+    router.replace("/");
+  }
+
+  const displayName = user?.name || user?.email || "Account";
+  const dashboard = dashboardFor(user?.role);
 
   return (
     <header className="relative z-40 border-b border-gallery-stone bg-gallery-cream">
@@ -30,9 +77,26 @@ export default function Navbar() {
               {link.label}
             </Link>
           ))}
-          <Link href="/dashboard" className="ml-1 border-l border-gallery-stone pl-5 text-xs text-gallery-ink/75 transition-colors hover:text-gallery-gold">
-            Admin
-          </Link>
+          {user ? (
+            <div className="relative">
+              <button type="button" onClick={() => setUserMenuOpen((open) => !open)} aria-expanded={userMenuOpen} className="flex items-center gap-2 border-l border-gallery-stone pl-5 text-sm text-gallery-charcoal">
+                <span className="flex size-8 items-center justify-center rounded-full bg-gallery-charcoal text-xs text-gallery-cream">{displayName.slice(0, 1).toUpperCase()}</span>
+                <span className="max-w-28 truncate">{displayName}</span>
+                <ChevronDown size={14} />
+              </button>
+              {userMenuOpen && (
+                <div className="absolute right-0 mt-3 w-44 border border-gallery-stone bg-gallery-cream p-2 shadow-lg">
+                  <Link href={dashboard} onClick={() => setUserMenuOpen(false)} className="block px-3 py-2 text-sm hover:bg-gallery-stone">Dashboard</Link>
+                  <button type="button" onClick={signOut} className="w-full px-3 py-2 text-left text-sm text-gallery-ink hover:bg-gallery-stone">Sign Out</button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="flex items-center gap-3 border-l border-gallery-stone pl-5">
+              <button type="button" onClick={() => openLogin()} className="text-sm text-gallery-charcoal hover:text-gallery-gold">Sign In</button>
+              <button type="button" onClick={() => openRegister()} className="border border-gallery-charcoal px-3 py-2 text-xs text-gallery-charcoal hover:bg-gallery-charcoal hover:text-gallery-cream">Join</button>
+            </div>
+          )}
         </nav>
 
         <button
@@ -60,13 +124,21 @@ export default function Navbar() {
           >
             <div className="mx-auto flex max-w-7xl flex-col px-5 py-3 sm:px-8">
               {links.map((link) => (
-                <Link key={link.href} href={link.href} onClick={() => setMenuOpen(false)} className="border-b border-gallery-stone/70 py-3 text-sm text-gallery-charcoal last:border-0">
+                <Link key={link.href} href={link.href} onClick={() => setMenuOpen(false)} className="border-b border-gallery-stone/70 py-3 text-sm text-gallery-charcoal">
                   {link.label}
                 </Link>
               ))}
-              <Link href="/dashboard" onClick={() => setMenuOpen(false)} className="py-3 text-xs text-gallery-ink">
-                Admin
-              </Link>
+              {user ? (
+                <div className="flex items-center justify-between py-3">
+                  <Link href={dashboard} onClick={() => setMenuOpen(false)} className="text-sm text-gallery-charcoal">Dashboard</Link>
+                  <button type="button" onClick={signOut} className="text-sm text-gallery-ink">Sign Out</button>
+                </div>
+              ) : (
+                <div className="flex gap-4 py-3">
+                  <button type="button" onClick={() => { setMenuOpen(false); openLogin(); }} className="text-sm text-gallery-charcoal">Sign In</button>
+                  <button type="button" onClick={() => { setMenuOpen(false); openRegister(); }} className="text-sm text-gallery-gold">Join</button>
+                </div>
+              )}
             </div>
           </motion.nav>
         )}
